@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets
+.env
+
+# Captures and logs
+*.pcap
+*.pcapng
+*.log
+
+# Run outputs: ignore everything in data/ except the placeholder
+data/*
+!data/.gitkeep
