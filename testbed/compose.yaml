@@ -1,0 +1,56 @@
+name: otlab
+
+services:
+  server:
+    build: .
+    networks:
+      lab:
+        ipv4_address: 10.50.0.20
+
+  client:
+    build: .
+    command: ["python", "client.py", "10.50.0.20", "2"]
+    depends_on: [server]
+    restart: on-failure
+    networks:
+      lab:
+        ipv4_address: 10.50.0.10
+
+  # "host" here means Docker's Linux VM, not your Mac.
+  # The bridge that carries the container traffic is inside that VM.
+  live-sensor:
+    image: jasonish/suricata:7.0
+    profiles: [sensor]
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    entrypoint: ["suricata"]
+    command: ["-c", "/detection/suricata.yaml", "-S", "/detection/test.rules",
+              "-i", "br-otlab", "-l", "/data/live", "-k", "none"]
+    volumes: ["../detection:/detection:ro", "../data:/data"]
+
+  recorder:
+    build: .
+    profiles: [sensor]
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: ["tcpdump", "-i", "br-otlab", "-Z", "root", "-U",
+              "-w", "/data/recorded.pcap", "tcp port 502"]
+    volumes: ["../data:/data"]
+
+  offline-sensor:
+    image: jasonish/suricata:7.0
+    profiles: [offline]
+    network_mode: none
+    entrypoint: ["suricata"]
+    command: ["-c", "/detection/suricata.yaml", "-S", "/detection/test.rules",
+              "-r", "/data/recorded.pcap", "-l", "/data/offline", "-k", "none"]
+    volumes: ["../detection:/detection:ro", "../data:/data"]
+
+networks:
+  lab:
+    internal: true        # no route out of the lab
+    driver_opts:
+      com.docker.network.bridge.name: br-otlab
+    ipam:
+      config:
+        - subnet: 10.50.0.0/24

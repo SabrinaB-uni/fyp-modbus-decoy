@@ -1,21 +1,21 @@
-'''first fake water plant controller with 5 registers'''
+"""First fake water-plant controller with 5 holding registers."""
+import os
 
-from pymodbus.datastore import(
+from pymodbus.datastore import (
     ModbusDeviceContext,
     ModbusSequentialDataBlock,
-    ModbusServerContext
+    ModbusServerContext,
 )
-
 from pymodbus.server import StartTcpServer
 
-#VALUES = tanklevel(cm), flow(L/min), pressure(kPa), temperature (C), pump (1 = on)
+# Read settings from the environment; defaults are for running on the Mac
+BIND = os.getenv("MODBUS_BIND", "127.0.0.1")
+PORT = int(os.getenv("MODBUS_PORT", "5020"))
+
+# tank level (cm), flow (L/min), pressure (kPa), temperature (C), pump (1 = on)
 holding_registers = ModbusSequentialDataBlock(1, [742, 120, 35, 18, 1])
-
-#device: block in holding register
 device = ModbusDeviceContext(hr=holding_registers)
-
-#true= one device answered every device unit
 context = ModbusServerContext(devices=device, single=True)
 
-print("Modbus server running on 127.0.0.1:5020 (Ctrl C to stop)")
-StartTcpServer(context, address=("127.0.0.1", 5020))
+print(f"Modbus server running on {BIND}:{PORT}")
+StartTcpServer(context, address=(BIND, PORT))
